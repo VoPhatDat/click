@@ -11902,16 +11902,19 @@ G2.term = {
     build() {
         if (this.el || typeof document === 'undefined') return;
         const el = this.el = document.createElement('div'); el.id = 'g2term';
-        el.innerHTML = '<pre></pre><div class="row"><span>&gt;</span><input type="text" spellcheck="false" autocomplete="off"></div>';
+        el.innerHTML = '<pre></pre><form class="row"><span>&gt;</span><input type="text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="go"><button type="submit" style="margin-left:8px;background:#2a1a4a;color:#e8dcff;border:1px solid #b48cff;font:inherit;padding:4px 12px">▶</button></form>';
         const st = document.createElement('style'); st.textContent = '#g2term{position:fixed;left:2%;right:2%;top:2%;height:44%;background:rgba(8,6,16,.94);border:1px solid #b48cff;box-shadow:0 0 30px rgba(120,80,220,.5);z-index:99;display:none;flex-direction:column;font:14px/1.4 Consolas,"Courier New",monospace;color:#e8dcff;padding:10px 14px}#g2term pre{flex:1;overflow:auto;margin:0;white-space:pre-wrap}#g2term .row{display:flex;gap:8px;align-items:center;border-top:1px solid rgba(180,140,255,.35);padding-top:6px}#g2term input{flex:1;background:transparent;border:0;outline:0;color:#fff6d8;font:inherit}#g2term span{color:#ffd86b}';
         document.head.appendChild(st); document.body.appendChild(el); this.out = el.querySelector('pre'); this.input = el.querySelector('input');
         this.input.addEventListener('keydown', e => {
             e.stopPropagation(); if (e.code === 'Backquote' || e.code === 'F2' || e.code === 'Escape') { e.preventDefault(); this.toggle(false); return; }
-            if (e.code === 'Enter') { const v = this.input.value.trim(); this.input.value = ''; if (v) { this.hist.push(v); this.hi = this.hist.length; this.run(v); } }
+            if (e.code === 'Enter' || e.key === 'Enter' || e.keyCode === 13) { e.preventDefault(); this.submit(); }
             if (e.code === 'ArrowUp' && this.hi > 0) { this.input.value = this.hist[--this.hi]; e.preventDefault(); } if (e.code === 'ArrowDown' && this.hi < this.hist.length) { this.input.value = this.hist[++this.hi] || ''; }
         });
+        // phones: their keyboards often send Enter without a key code, so the form's submit (Go key, or the ▶ button) runs it too
+        el.querySelector('form').addEventListener('submit', e => { e.preventDefault(); this.submit(); this.input.focus(); });
         this.print('PROJECT ZERO II: GENESIS  terminal. Type "help".');
     },
+    submit() { const v = this.input.value.trim(); this.input.value = ''; if (v) { this.hist.push(v); this.hi = this.hist.length; this.run(v); } },
     // where each boss lives, which day it belongs to, and what must be true for its arena to be the next one
     BOSS_AT: { knight: ['dawn', 1], seraphina: ['cathedral', 1], whale: ['sea', 2], mareva: ['mareva', 2], scarecrow: ['forest2', 3], gardener: ['roots', 3], clock: ['observ', 4], astraea: ['astraea', 4], behemoth: ['desert2', 5], antelope: ['desert2', 5], lilith: ['lilith', 5], preacher: ['meridian', 6], archon: ['archon', 6], architect: ['architect', 6], zshadow: ['shore', 7], vesper: ['throne', 7], architect2: ['architect2', 7] },
     toBoss(id) {
