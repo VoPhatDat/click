@@ -12,6 +12,7 @@ if (fs.existsSync(mp3)) html = html.replace('<script>', () => `<script>var G2_BO
 fs.mkdirSync(path.join(ROOT, 'dist'), { recursive: true });
 const out = path.join(ROOT, 'dist', 'ProjectZero2_Genesis.html');
 fs.writeFileSync(out, html);
+fs.writeFileSync(path.join(ROOT, '..', 'genesis.html'), html); // GitHub Pages: vophatdat.github.io/click/genesis.html
 console.log('built', out, (html.length / 1024).toFixed(0) + ' KB');
 if (/<script src=|<link rel="stylesheet"/.test(html)) { console.error('Build failed: external references remain in the single-file output.'); process.exit(1); }
 // Artifact variant: the same page without the document skeleton (the host adds its own).
