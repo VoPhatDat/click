@@ -60,10 +60,11 @@ const Touch = {
     tap(a) {
         this.firstTap();
         if (a === 'pause') { if (Game.state === 'play' && !G.dialog) Game.pause(); else if (Game.state === 'pause') Game.resume(); return; }
+        if (a === 'fs') { this.fullscreen(); return; }
         if (a === 'term') { G2.term && G2.term.toggle(); return; }
         this.press(a);
     },
-    untap(a) { if (a !== 'pause' && a !== 'term') this.release(a); },
+    untap(a) { if (a !== 'pause' && a !== 'term' && a !== 'fs') this.release(a); },
     firstTap() {
         if (this.tried) return; this.tried = true; this.seen = true;
         // fullscreen and landscape where the browser allows it (an embedded page often does not)
@@ -75,6 +76,15 @@ const Touch = {
             }
         } catch (e) { /* not allowed here */ }
     },
+    fullscreen() {
+        const d = document.documentElement;
+        if (document.fullscreenElement || document.webkitFullscreenElement) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+        const rq = d.requestFullscreen || d.webkitRequestFullscreen, no = () => this.hint();
+        try { const p = rq ? rq.call(d) : null; if (!rq) no(); else if (p && p.then) p.then(() => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) { /* fine */ } }).catch(no); } catch (e) { no(); }
+    },
+    hint() {
+        const h = this.el.querySelector('.tz-hint'); h.classList.add('show'); clearTimeout(this.hT); this.hT = setTimeout(() => h.classList.remove('show'), 6000);
+    },
     // every frame: show the right controls and the cooldowns
     update() {
         requestAnimationFrame(() => this.update());
@@ -82,7 +92,7 @@ const Touch = {
         if (!on) return;
         const cine = (typeof Cine !== 'undefined' && Cine.active) || (typeof Stage !== 'undefined' && Stage.active);
         const play = Game.state === 'play' && !(G2.term && G2.term.open);
-        const mode = !play ? 'menu' : cine ? 'cine' : 'play';
+        const mode = (cine || Game.state === 'cine') && !(G2.term && G2.term.open) ? 'cine' : !play ? 'menu' : 'play';
         if (mode !== this.mode) { this.mode = mode; this.el.dataset.mode = mode; if (mode !== 'play') { this.held = {}; this.el.querySelectorAll('.on').forEach(b => b.classList.remove('on')); this.stick.id = null; } }
         if (mode !== 'play') return;
         const P = G.player; if (!P || ++this.tick % 4) return;
@@ -107,6 +117,7 @@ const Touch = {
             <button data-a="attack" class="big">⚔</button><button data-a="jump" class="mid j">▲</button><button data-a="dodge" class="mid d">»</button><button data-a="heavy" class="mid h">✦</button>
             <button data-a="skill1" class="sk s1">1</button><button data-a="skill2" class="sk s2">2</button><button data-a="skill3" class="sk s3">3</button><button data-a="ult" class="sk s4">4</button>
         </div>
+        <button data-a="fs" class="tz-fs">⛶</button><div class="tz-hint">Trang này không cho phép toàn màn hình. Hãy mở bằng Chrome/Safari, bấm ⋮ → <b>Thêm vào màn hình chính</b> để chơi toàn màn hình như app.</div>
         <button data-a="skip" class="tz-skip">SKIP ▸▸</button>
         <div class="tz-rot"><b>⟳</b><span>Xoay ngang điện thoại để chơi<br><small>Turn your phone sideways</small></span></div>`,
     CSS: `
@@ -143,6 +154,10 @@ body.touch, body.touch #stage, body.touch canvas { touch-action: none; }
 .tz-rot { display: none; position: fixed; inset: 0; background: #050208; color: #9ef; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; font-size: 18px; pointer-events: auto; z-index: 99; }
 .tz-rot b { font-size: 64px; animation: tzrot 2s ease-in-out infinite; }
 .tz-rot small { color: #678; font-size: 13px; }
+#touch .tz-fs { left: calc(8px + env(safe-area-inset-left)); top: calc(8px + env(safe-area-inset-top)); width: 40px; height: 40px; border-radius: 10px; font-size: 20px; z-index: 2; }
+#touch[data-mode="play"] .tz-fs { top: auto; bottom: 8px; }
+.tz-hint { display: none; position: absolute; left: 50%; top: 14px; transform: translateX(-50%); max-width: 80%; padding: 10px 14px; background: rgba(5,2,8,.92); border: 1px solid #6ae; border-radius: 10px; color: #dff; font-size: 13px; text-align: center; }
+.tz-hint.show { display: block; }
 @keyframes tzrot { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(90deg); } }
 @media (orientation: portrait) { body.touch .tz-rot { display: flex; } }
 body.touch #screens button { min-height: calc(30px * var(--ui) + 14px); }
